@@ -1,0 +1,14 @@
+# secrets – never upload
+.env
+token.json
+client_secret*.json
+
+# working files
+work/
+out/
+__pycache__/
+*.pyc
+
+# music must stay private (not in this public repo)
+*.mp3
+brand/music/
