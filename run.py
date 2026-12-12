@@ -1,9 +1,10 @@
 """
 IDEAL KIDS Tamil – main robot.
 
-python run.py tomorrow          -> make tomorrow's 2 Shorts, upload private, send to Telegram
-python run.py today             -> same, for today's slots
-python run.py test [learn|story] -> make video only, send preview to Telegram (no upload)
+python run.py tomorrow           -> make tomorrow's 2 Shorts, upload private, send to Telegram
+python run.py today              -> same, for today's slots
+python run.py test [learn|story] -> make video only, send preview + script text to Telegram (no upload)
+python run.py voices             -> send the same Tamil sample in every free Tamil voice to Telegram
 Optional 2nd word: learn or story (make only that one).
 """
 import shutil
@@ -23,6 +24,13 @@ SCRIPTS = DATA / "scripts"
 SCRIPTS.mkdir(parents=True, exist_ok=True)
 
 
+def script_as_text(script):
+    rows = [f"📝 {script.get('title_ta', '')}"]
+    for i, ln in enumerate(script.get("lines", []), 1):
+        rows.append(f"{i}. {ln.get('text', '')}")
+    return "\n".join(rows)
+
+
 def make_one(key, day, mode):
     WARNINGS.clear()
     stamp = day.strftime("%Y%m%d")
@@ -39,8 +47,9 @@ def make_one(key, day, mode):
 
     if mode == "test":
         title, _, _ = publisher.build_meta(script)
-        cap = f"🧪 TEST (not uploaded) – {key}\n{title}\n" + "\n".join(WARNINGS[-4:])
+        cap = f"🧪 TEST (not uploaded) – {key}\n{title}\n🎤 {common.VOICE} {common.VOICE_RATE}\n" + "\n".join(WARNINGS[-4:])
         common.tg_video(out, cap, [])
+        tg_text(script_as_text(script))
         return script
 
     vid, title = publisher.upload(script, out)
@@ -56,6 +65,17 @@ def make_one(key, day, mode):
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "tomorrow"
     only = sys.argv[2] if len(sys.argv) > 2 else ""
+
+    if mode == "voices":
+        try:
+            import voice_test
+            voice_test.run_voice_test()
+        except Exception as e:
+            traceback.print_exc()
+            tg_error(e, "run.py voices")
+            sys.exit(1)
+        return
+
     if mode not in ("tomorrow", "today", "test"):
         print(__doc__)
         sys.exit(1)
