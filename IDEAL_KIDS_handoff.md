@@ -18,7 +18,7 @@ video (Pillow frames + FFmpeg/libass Tamil captions) → upload PRIVATE + Made f
 - GitHub: **ajmafabu/ideal-kids** (PUBLIC – free Actions minutes). Website via Pages: https://ajmafabu.github.io/ideal-kids/ (+ privacy.html, terms.html).
 - Telegram bot: **@Idealkidsapproverbot** ("Ideal Kids Approver"). Same chat ID as other bots.
 - Cloudflare: SAME account as Wow World (shared ~60 FLUX pictures/day). Worker: **ideal-kids-doorbell** (to create).
-- Voice: edge-tts ta-IN-PallaviNeural, rate -8%, pitch +6Hz.
+- Voice: edge-tts ta-IN-ValluvarNeural (Indian male, chosen by ear in voice test), rate +0%, pitch +0Hz. Pallavi mispronounced. `python run.py voices` sends all Tamil voices to Telegram.
 
 ## 3. Schedule (India time)
 - 8:00 AM "learn" Short (letters, numbers, colours, shapes, animals, fruits, vegetables, vehicles, body) – walks through topics.py LEARN in order.

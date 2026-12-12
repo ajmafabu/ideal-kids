@@ -53,9 +53,10 @@ SLOTS = {
     "story": (18, 30),  # moral story or good habit
 }
 
-VOICE = os.environ.get("VOICE", "ta-IN-PallaviNeural")
-VOICE_RATE = os.environ.get("VOICE_RATE", "-8%")    # a little slower for small kids
-VOICE_PITCH = os.environ.get("VOICE_PITCH", "+6Hz")  # a little brighter
+# Owner chose voice 3 in the voice test (12 Dec 2026): Indian male, normal speed
+VOICE = os.environ.get("VOICE", "ta-IN-ValluvarNeural")
+VOICE_RATE = os.environ.get("VOICE_RATE", "+0%")
+VOICE_PITCH = os.environ.get("VOICE_PITCH", "+0Hz")
 
 YT_CATEGORY = "27"  # Education
 BRAND = {
