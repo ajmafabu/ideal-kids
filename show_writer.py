@@ -18,7 +18,7 @@ import random
 import re
 
 from common import DATA, KidsError, gemini_json, log, read_json, write_json
-from script_writer import BANNED, STYLE_RULES, TAMIL, pick_topic
+from script_writer import STYLE_RULES, TAMIL, banned_hits, pick_topic
 from show_topics import episode
 
 HISTORY = DATA / "history.json"
@@ -140,8 +140,7 @@ def _review(data):
 
 # ---------- our own checks ----------
 def _banned(text):
-    low = text.lower()
-    return [b.strip() for b in BANNED if b in low]
+    return banned_hits(text)
 
 
 def _words(s):

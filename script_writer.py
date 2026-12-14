@@ -12,15 +12,29 @@ HISTORY = DATA / "history.json"
 TAMIL = re.compile(r"[஀-௿]")
 
 BANNED = [
-    # English
-    "kill", "blood", "dead", "die ", "dying", "gun", "knife", "ghost", "monster", "devil",
-    "scary", "horror", "slap", "beat ", "punish", "weapon", "bomb", "fire burns", "drown",
+    # English (matched as whole words, so "skill" does not trigger "kill")
+    "kill", "blood", "dead", "die", "dying", "gun", "knife", "ghost", "monster", "devil",
+    "scary", "horror", "slap", "beat", "punish", "weapon", "bomb", "fire burns", "drown",
     "sexy", "kiss", "boyfriend", "girlfriend", "alcohol", "beer", "cigarette", "http", "www.",
     "subscribe", "like and share",
-    # Tamil
-    "கொல்", "இரத்தம்", "ரத்தம்", "பேய்", "பிசாசு", "சாவு", "செத்து", "துப்பாக்கி",
-    "கத்தியால்", "அடித்து", "சப்ஸ்கிரைப்",
+    # Tamil (matched as written). Only clearly violent forms.
+    "கொல்லு", "கொல்வ", "கொன்று", "கொன்ற", "கொலை", "இரத்தம்", "ரத்தம்", "பேய்", "பிசாசு",
+    "சாவு", "செத்து", "துப்பாக்கி", "கத்தியால்", "அடித்தான்", "அடித்தாள்", "அடித்தார்", "சப்ஸ்கிரைப்",
 ]
+_SUBSTRING_OK = {"http", "www.", "subscribe"}      # these match even inside a longer word
+
+
+def banned_hits(text):
+    """List of banned words found in text (empty list = clean)."""
+    low = str(text).lower()
+    hits = []
+    for w in BANNED:
+        if re.search(r"[a-z]", w) and w not in _SUBSTRING_OK:
+            if re.search(r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", low):
+                hits.append(w)
+        elif w in low:
+            hits.append(w)
+    return hits
 POSES = {"wave", "point", "think", "happy"}
 
 STYLE_RULES = """
@@ -144,9 +158,8 @@ def check(s):
     if len(str(s.get("title_en", ""))) > 60:
         p.append("English title longer than 60 characters")
     blob = (title + " " + " ".join(f"{l.get('text','')} {l.get('image','')}" for l in lines)).lower()
-    for b in BANNED:
-        if b in blob:
-            p.append(f"banned word: {b.strip()}")
+    for b in banned_hits(blob):
+        p.append(f"banned word: {b}")
     if title in _history()["titles"]:
         p.append("same title used before")
     return p
