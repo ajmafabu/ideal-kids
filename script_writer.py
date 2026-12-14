@@ -17,6 +17,11 @@ BANNED = [
     "scary", "horror", "slap", "beat", "punish", "weapon", "bomb", "fire burns", "drown",
     "sexy", "kiss", "boyfriend", "girlfriend", "alcohol", "beer", "cigarette", "http", "www.",
     "subscribe", "like and share",
+    # other forms of the words above (whole-word matching needs each one listed)
+    "kills", "killed", "killing", "killer", "bloody", "dies", "died", "guns", "knives", "ghosts",
+    "monsters", "devils", "slaps", "slapped", "slapping", "beaten", "punishes", "punished",
+    "punishing", "punishment", "weapons", "bombs", "drowns", "drowned", "drowning", "kisses",
+    "kissed", "kissing", "boyfriends", "girlfriends", "cigarettes", "beers",
     # Tamil (matched as written). Only clearly violent forms.
     "கொல்லு", "கொல்வ", "கொன்று", "கொன்ற", "கொலை", "இரத்தம்", "ரத்தம்", "பேய்", "பிசாசு",
     "சாவு", "செத்து", "துப்பாக்கி", "கத்தியால்", "அடித்தான்", "அடித்தாள்", "அடித்தார்", "சப்ஸ்கிரைப்",
