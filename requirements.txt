@@ -1,5 +1,7 @@
 requests>=2.31
 pillow>=10.0
+numpy>=1.26
+opencv-python-headless>=4.9
 edge-tts>=7.0
 google-api-python-client>=2.100
 google-auth>=2.23

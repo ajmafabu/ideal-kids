@@ -3,6 +3,8 @@ IDEAL KIDS Tamil – uploads the Short as PRIVATE + Made for Kids,
 then sends it to Telegram with ✅ Approve / ❌ Reject buttons.
 Button data: a|VIDEO_ID|YYYYMMDDTHHMM (UTC)  or  r|VIDEO_ID   (no database needed)
 """
+import time
+
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
@@ -12,7 +14,35 @@ AI_LINE = ("Made with care by Ideal Kids Tamil. Script, voice and pictures are m
            "from AI tools, and every video is checked by a person before it is published.")
 
 
+def _build_meta_show(script):
+    """Long Gundu Show: no #shorts, chapters in the description."""
+    title = f"{script['title_ta']} | {script.get('title_en', '')} | Gundu Show".strip(" |")
+    title = title[:100]
+    chapters = "\n".join(f"{t} {name}" for t, name in script.get("chapters", []))
+    words = ", ".join(f"{i['ta']} ({i['en']})" for i in script.get("items", []))
+    desc = "\n".join([
+        script["title_ta"],
+        script.get("summary_en", ""),
+        "",
+        f"Today Gundu teaches: {words}" if words else "",
+        f"Story: {script.get('story_title_ta', '')}",
+        "",
+        chapters,
+        "",
+        "வணக்கம் குட்டீஸ்! Gundu the bear teaches little ones (age 3–8) in simple Tamil.",
+        "",
+        AI_LINE,
+        "",
+        "#tamilkids #kidslearning #tamilrhymes #gundu",
+    ])
+    tags = ["tamil kids", "kids learning tamil", "tamil for kids", "Gundu bear", "Ideal Kids Tamil",
+            "tamil rhymes", "tamil story for kids", "gundu show", script.get("topic", "")]
+    return title, desc[:4900], [t for t in tags if t]
+
+
 def build_meta(script):
+    if script.get("kind") == "show":
+        return _build_meta_show(script)
     title = f"{script['title_ta']} | {script.get('title_en', '')}".strip(" |")
     title = (title[:85] + " #shorts") if len(title) > 85 else title + " #shorts"
     desc = "\n".join([
@@ -50,10 +80,19 @@ def upload(script, video_path):
     yt = youtube()
     try:
         req = yt.videos().insert(part="snippet,status", body=body,
-                                 media_body=MediaFileUpload(str(video_path), chunksize=-1, resumable=True))
-        resp = None
+                                 media_body=MediaFileUpload(str(video_path), chunksize=8 * 1024 * 1024,
+                                                                   resumable=True))
+        resp, tries = None, 0
         while resp is None:
-            _, resp = req.next_chunk()
+            try:
+                _, resp = req.next_chunk()
+            except HttpError as e:
+                # temporary Google problem while sending a big file: wait and retry
+                if e.resp.status in (500, 502, 503, 504) and tries < 5:
+                    tries += 1
+                    time.sleep(5 * tries)
+                    continue
+                raise
     except HttpError as e:
         txt = str(e)
         code = "E503" if "quota" in txt.lower() else "E501"

@@ -1,24 +1,24 @@
 """
 IDEAL KIDS Tamil – Tamil voice with edge-tts (free).
-Makes one audio file for the whole Short and returns when each line starts/ends.
+Makes one audio file for the whole video and returns when each line starts/ends.
+
+A line can have "pause": extra silence (seconds) after it, for
+"say it with me" and "think" moments in the long Gundu Show.
 """
 import asyncio
 import subprocess
 import time
+import wave
 from pathlib import Path
+
+import numpy as np
 
 from common import VOICE, VOICE_PITCH, VOICE_RATE, KidsError, log
 
+SR = 44100
 GAP = 0.45       # silence between lines (seconds)
 LEAD_IN = 0.4    # silence at the very start
 TAIL = 0.8       # silence at the end
-
-
-def _duration(path):
-    out = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
-        capture_output=True, text=True)
-    return float(out.stdout.strip() or 0)
 
 
 async def _tts(text, path):
@@ -27,48 +27,62 @@ async def _tts(text, path):
     await com.save(str(path))
 
 
+def _read_wav(path):
+    with wave.open(str(path), "rb") as w:
+        if w.getframerate() != SR or w.getnchannels() != 1 or w.getsampwidth() != 2:
+            raise KidsError("E201", f"unexpected wav format in {Path(path).name}")
+        return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+
+
+def _speak(text, mp3, wav, i):
+    """Text -> wav (44.1 kHz mono). Three tries."""
+    err = ""
+    for attempt in range(3):
+        try:
+            asyncio.run(_tts(text, mp3))
+            if mp3.exists() and mp3.stat().st_size > 1000:
+                break
+            err = "empty audio"
+        except Exception as e:
+            err = str(e)
+        time.sleep(3 * (attempt + 1))
+    else:
+        raise KidsError("E201", f"line {i + 1}: {err}")
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3),
+                        "-ar", str(SR), "-ac", "1", "-sample_fmt", "s16", str(wav)],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        raise KidsError("E201", f"line {i + 1} convert: {r.stderr[-200:]}")
+
+
 def make_voice(lines, folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    parts, timings, t = [], [], LEAD_IN
+    clips, timings, cache, t = [], [], {}, LEAD_IN
     for i, ln in enumerate(lines):
-        mp3 = folder / f"line{i:02d}.mp3"
-        wav = folder / f"line{i:02d}.wav"
-        err = ""
-        for attempt in range(3):
-            try:
-                asyncio.run(_tts(ln["text"], mp3))
-                if mp3.exists() and mp3.stat().st_size > 1000:
-                    break
-                err = "empty audio"
-            except Exception as e:
-                err = str(e)
-            time.sleep(3 * (attempt + 1))
-        else:
-            raise KidsError("E201", f"line {i+1}: {err}")
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3),
-                        "-ar", "44100", "-ac", "1", str(wav)], check=True)
-        d = _duration(wav)
+        text = ln["text"]
+        if text not in cache:
+            mp3 = folder / f"line{i:03d}.mp3"
+            wav = folder / f"line{i:03d}.wav"
+            _speak(text, mp3, wav, i)
+            cache[text] = _read_wav(wav)
+        pcm = cache[text]
+        d = len(pcm) / SR
         timings.append((t, t + d))
-        parts.append(wav)
-        t += d + GAP
-    total = t - GAP + TAIL
+        clips.append((int(t * SR), pcm))
+        t += d + GAP + float(ln.get("pause", 0) or 0)
+    total = timings[-1][1] + TAIL
 
-    # join: lead-in silence + line + gap + line ... + tail
-    inputs, filters = [], []
-    n = 0
-    for i, wav in enumerate(parts):
-        inputs += ["-i", str(wav)]
-        delay_ms = int(timings[i][0] * 1000)
-        filters.append(f"[{n}:a]adelay={delay_ms}|{delay_ms}[a{n}]")
-        n += 1
-    mix = "".join(f"[a{k}]" for k in range(n))
-    filters.append(f"{mix}amix=inputs={n}:normalize=0,apad,atrim=0:{total:.2f}[out]")
+    # join: put every line at its start time on a silent track
+    track = np.zeros(int(total * SR) + SR, dtype=np.int16)
+    for start, pcm in clips:
+        track[start:start + len(pcm)] = pcm
+    track = track[:int(total * SR)]
     final = folder / "voice.wav"
-    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs,
-                        "-filter_complex", ";".join(filters), "-map", "[out]",
-                        "-ar", "44100", "-ac", "1", str(final)], capture_output=True, text=True)
-    if r.returncode != 0:
-        raise KidsError("E201", f"joining audio: {r.stderr[-300:]}")
+    with wave.open(str(final), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(track.tobytes())
     log(f"[voice] {len(lines)} lines, {total:.1f}s")
     return final, timings, total

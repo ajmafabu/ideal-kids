@@ -58,6 +58,9 @@ VOICE = os.environ.get("VOICE", "ta-IN-ValluvarNeural")
 VOICE_RATE = os.environ.get("VOICE_RATE", "+0%")
 VOICE_PITCH = os.environ.get("VOICE_PITCH", "+0Hz")
 
+# One long Gundu Show per episode (India time). Used by `run.py show`.
+SHOW_SLOT = {"show": (17, 0)}
+
 YT_CATEGORY = "27"  # Education
 BRAND = {
     "bg_top": (255, 248, 231),
@@ -77,8 +80,13 @@ ERROR_HELP = {
     "E103": "Script: failed our checks after all tries",
     "E104": "Script: kids-safety review said NO after all tries",
     "E201": "Voice: edge-tts failed for a line",
-    "E301": "Pictures: every picture source failed (used colour cards)",
+    "E301": "Pictures: no matching picture for some lines (used plain cards)",
     "W302": "Pictures: some backup (Pixabay) pictures used",
+    "W403": "Show: background music not available (voice + sound effects only)",
+    "E404": "Show: mixing the sound failed",
+    "W405": "Show: video length is outside 8–16 minutes",
+    "E406": "Show: could not make the small Telegram preview (50 MB limit)",
+    "E407": "Show: a picture is missing for the video",
     "E401": "Video: FFmpeg failed",
     "E402": "Video: Gundu pictures missing in brand/gundu",
     "E501": "YouTube: upload failed",
@@ -305,6 +313,6 @@ def youtube():
 
 # ---------- time helpers ----------
 def slot_time_utc(day_ist, key):
-    h, m = SLOTS[key]
+    h, m = SLOTS[key] if key in SLOTS else SHOW_SLOT[key]
     local = datetime(day_ist.year, day_ist.month, day_ist.day, h, m, tzinfo=IST)
     return local.astimezone(timezone.utc)
