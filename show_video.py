@@ -257,12 +257,12 @@ def make_show_video(script, pic_paths, audio_wav, spans, total, out_path, work):
 
 def make_preview(full_path, out_path, total):
     """Small copy for Telegram (limit 50 MB). Not for YouTube."""
-    target = 40e6
+    target = 20e6      # small file = upload to Telegram is fast and does not get cut
     vb = int(target * 8 / max(total, 1) / 1000 - 48)         # video kbit/s
-    vb = max(120, min(vb, 900))
+    vb = max(100, min(vb, 700))
     for attempt in range(3):
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(full_path),
-               "-vf", "scale=640:360", "-c:v", "libx264", "-preset", "veryfast",
+               "-vf", "scale=640:360", "-r", "15", "-c:v", "libx264", "-preset", "veryfast",
                "-b:v", f"{vb}k", "-maxrate", f"{int(vb * 1.4)}k", "-bufsize", f"{vb * 3}k",
                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "48k", "-ac", "1",
                "-movflags", "+faststart", str(out_path)]
@@ -271,7 +271,7 @@ def make_preview(full_path, out_path, total):
             raise KidsError("E406", r.stderr[-300:])
         size = Path(out_path).stat().st_size
         log(f"[preview] {size / 1e6:.1f} MB at {vb} kbit/s")
-        if size < 48e6:
+        if size < 30e6:
             return out_path
         vb = int(vb * 0.7)
-    raise KidsError("E406", f"preview still bigger than 48 MB ({size / 1e6:.0f} MB)")
+    raise KidsError("E406", f"preview still bigger than 30 MB ({size / 1e6:.0f} MB)")
