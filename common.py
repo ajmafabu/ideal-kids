@@ -258,15 +258,26 @@ def tg_video(path, caption, buttons):
     if buttons:
         extra["reply_markup"] = json.dumps(
             {"inline_keyboard": [[{"text": t, "callback_data": d} for t, d in buttons]]})
-    with open(path, "rb") as f:
-        return _tg(
-            "sendVideo",
-            chat_id=env("TELEGRAM_CHAT_ID"),
-            caption=caption[:1000],
-            supports_streaming="true",
-            files={"video": f},
-            **extra,
-        )
+    # big uploads sometimes get "connection reset": wait and try again (up to 4 times)
+    last = None
+    for attempt in range(4):
+        try:
+            with open(path, "rb") as f:
+                return _tg(
+                    "sendVideo",
+                    chat_id=env("TELEGRAM_CHAT_ID"),
+                    caption=caption[:1000],
+                    supports_streaming="true",
+                    files={"video": f},
+                    **extra,
+                )
+        except KidsError as e:
+            last = e
+            if "HTTP 4" in e.detail and "HTTP 429" not in e.detail:
+                raise            # a real refusal (bad file, bad chat): retrying won't help
+            print(f"Telegram upload try {attempt + 1} failed: {e.detail[:120]}", flush=True)
+            time.sleep(8 * (attempt + 1))
+    raise last
 
 
 def tg_error(err, where=""):
