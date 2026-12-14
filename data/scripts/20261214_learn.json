@@ -1,0 +1,68 @@
+{
+  "title_ta": "அ ஆ இ படிக்கலாம் குட்டீஸ்!",
+  "title_en": "Learn Tamil Uyir Letters Aa Aa Ee",
+  "summary_en": "Children learn the first three Tamil letters அ, ஆ, and இ with fun facts from Gundu the bear.",
+  "lines": [
+    {
+      "text": "வணக்கம் குட்டீஸ்! இன்னைக்கு நாம முதல் மூணு உயிர் எழுத்துக்களைப் படிக்கப் போறோம்.",
+      "image": "A cute cartoon teddy bear smiling warmly in a bright sunny playroom",
+      "picture_key": "",
+      "big": "",
+      "pose": "wave"
+    },
+    {
+      "text": "முதல் எழுத்து அ. அ அம்மா. அம்மா நம்மைக் கட்டிப்பிடிச்சு முத்தம் தருவாங்க.",
+      "image": "A kind and loving cartoon mother smiling warmly",
+      "picture_key": "amma",
+      "big": "அ",
+      "pose": "point"
+    },
+    {
+      "text": "அடுத்த எழுத்து ஆ. ஆ ஆடு. ஆடு தலையை ஆட்டி ஆட்டி இலைகளைத் தின்னும்.",
+      "image": "A fluffy white cartoon goat eating green leaves on a sunny hill",
+      "picture_key": "goat",
+      "big": "ஆ",
+      "pose": "point"
+    },
+    {
+      "text": "மூன்றாவது எழுத்து இ. இ இட்லி. இட்லி ஆவியில் வெந்த சுடச்சுட வெள்ளைச் சாப்பாடு.",
+      "image": "Three steaming hot white idlis on a banana leaf with a small bowl of white coconut chutney",
+      "picture_key": "idli",
+      "big": "இ",
+      "pose": "point"
+    },
+    {
+      "text": "அ அம்மா, ஆ ஆடு, இ இட்லி! ரொம்ப அருமை குட்டீஸ்.",
+      "image": "A cute cartoon teddy bear clapping happily next to pictures of an amma, a goat, and an idli",
+      "picture_key": "summary",
+      "big": "",
+      "pose": "happy"
+    },
+    {
+      "text": "இப்போ உங்களுக்கெல்லாம் ஒரு கேள்வி குட்டீஸ்.",
+      "image": "A colorful bouncing ball on a soft green carpet in a bright room",
+      "picture_key": "ball",
+      "big": "",
+      "pose": "think"
+    },
+    {
+      "text": "இட்லி என்ன நிறத்துல இருக்கும்னு சொல்லுங்க பாக்கலாம்?",
+      "image": "A cute cartoon cat looking up curiously with big bright eyes",
+      "picture_key": "",
+      "big": "",
+      "pose": "think"
+    },
+    {
+      "text": "சரியாகச் சொன்னீங்க! நாளைக்கு அடுத்த எழுத்தோட உங்களை வந்து பார்க்கிறேன். நாளை மீண்டும் சந்திப்போம்!",
+      "image": "A bright yellow sun smiling softly in a clear blue sky with white fluffy clouds",
+      "picture_key": "sun",
+      "big": "",
+      "pose": "happy"
+    }
+  ],
+  "key": "learn",
+  "category": "letters",
+  "topic": "Tamil uyir letters அ, ஆ, இ – one simple word and picture for each",
+  "video_id": "Yx50OjF22Es",
+  "publish_utc": "2026-12-14T02:30:00+00:00"
+}
