@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "tomorrow / today / test"
+        description: "show / showtest / tomorrow / today / test / voices"
         required: true
-        default: "tomorrow"
+        default: "showtest"
       only:
-        description: "learn or story (empty = both)"
+        description: "Shorts only: learn or story (empty = both). Leave empty for show."
         required: false
         default: ""
 
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   make:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       PYTHONUNBUFFERED: "1"
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -32,6 +32,7 @@ jobs:
       CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
       CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      MUSIC_TOKEN: ${{ secrets.MUSIC_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
