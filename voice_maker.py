@@ -21,9 +21,9 @@ LEAD_IN = 0.4    # silence at the very start
 TAIL = 0.8       # silence at the end
 
 
-async def _tts(text, path):
+async def _tts(text, path, rate=None):
     import edge_tts
-    com = edge_tts.Communicate(text, VOICE, rate=VOICE_RATE, pitch=VOICE_PITCH)
+    com = edge_tts.Communicate(text, VOICE, rate=rate or VOICE_RATE, pitch=VOICE_PITCH)
     await com.save(str(path))
 
 
@@ -34,12 +34,12 @@ def _read_wav(path):
         return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
 
 
-def _speak(text, mp3, wav, i):
+def _speak(text, mp3, wav, i, rate=None):
     """Text -> wav (44.1 kHz mono). Three tries."""
     err = ""
     for attempt in range(3):
         try:
-            asyncio.run(_tts(text, mp3))
+            asyncio.run(_tts(text, mp3, rate))
             if mp3.exists() and mp3.stat().st_size > 1000:
                 break
             err = "empty audio"
@@ -55,7 +55,10 @@ def _speak(text, mp3, wav, i):
         raise KidsError("E201", f"line {i + 1} convert: {r.stderr[-200:]}")
 
 
-def make_voice(lines, folder):
+def make_voice(lines, folder, rate=None, gap=None):
+    """rate: e.g. "+12%" (faster than the default). gap: silence between lines (default 0.45 s).
+    A line may also have "min_dur": the line slot lasts at least that many seconds (fast chants)."""
+    gap = GAP if gap is None else gap
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     clips, timings, cache, t = [], [], {}, LEAD_IN
@@ -64,13 +67,13 @@ def make_voice(lines, folder):
         if text not in cache:
             mp3 = folder / f"line{i:03d}.mp3"
             wav = folder / f"line{i:03d}.wav"
-            _speak(text, mp3, wav, i)
+            _speak(text, mp3, wav, i, rate)
             cache[text] = _read_wav(wav)
         pcm = cache[text]
         d = len(pcm) / SR
         timings.append((t, t + d))
         clips.append((int(t * SR), pcm))
-        t += d + GAP + float(ln.get("pause", 0) or 0)
+        t += max(d + gap + float(ln.get("pause", 0) or 0), float(ln.get("min_dur", 0) or 0))
     total = timings[-1][1] + TAIL
 
     # join: put every line at its start time on a silent track

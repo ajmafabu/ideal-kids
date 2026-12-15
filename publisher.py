@@ -40,7 +40,38 @@ def _build_meta_show(script):
     return title, desc[:4900], [t for t in tags if t]
 
 
+PIXABAY_LINE = "Video clips: Pixabay (Pixabay Content License)"
+
+
+def _build_meta_footage(script):
+    """Footage show (real clips): no #shorts, chapters in the description, Pixabay credit line."""
+    title = f"{script['title_ta']} | {script.get('title_en', '')}".strip(" |")[:100]
+    chapters = "\n".join(f"{t} {name}" for t, name in script.get("chapters", []))
+    words = ", ".join(f"{i['ta']} ({i['en']})" for i in script.get("items", []))
+    desc = "\n".join([
+        script["title_ta"],
+        script.get("summary_en", ""),
+        "",
+        f"Today: {words}" if words else "",
+        "",
+        chapters,
+        "",
+        "வணக்கம் குட்டீஸ்! Real videos, a fun quiz and a chant for little ones (age 3–8) in simple Tamil.",
+        "",
+        PIXABAY_LINE,
+        "Made with care by Ideal Kids Tamil. The Tamil script and voice are made with help from AI tools, "
+        "and every video is checked by a person before it is published.",
+        "",
+        "#tamilkids #kidslearning #tamilrhymes #vehicles",
+    ])
+    tags = ["tamil kids", "kids learning tamil", "tamil for kids", "Ideal Kids Tamil", "vehicles for kids",
+            "kids vehicles tamil", script.get("topic", "")]
+    return title, desc[:4900], [t for t in tags if t]
+
+
 def build_meta(script):
+    if script.get("kind") == "footage":
+        return _build_meta_footage(script)
     if script.get("kind") == "show":
         return _build_meta_show(script)
     title = f"{script['title_ta']} | {script.get('title_en', '')}".strip(" |")

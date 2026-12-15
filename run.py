@@ -11,6 +11,11 @@ python run.py tomorrow           -> tomorrow's 2 Shorts, upload private, send to
 python run.py today              -> same, for today's slots
 python run.py test [learn|story] -> make a Short only, send preview + script text (no upload)
 
+FOOTAGE SHOW (new: real moving clips from Pixabay, Tamil voice, no mascot):
+python run.py footage            -> make the next episode (4-5 min), upload PRIVATE, send preview to Telegram
+                                    with Approve / Reject
+python run.py footagetest        -> make it, send preview + Tamil script to Telegram, NO upload
+
 python run.py voices             -> send the same Tamil sample in every free Tamil voice to Telegram
 """
 import shutil
@@ -145,6 +150,75 @@ def run_show(mode):
             f"pixabay {st['pixabay']}, cards {st['card']}")
 
 
+# ---------------------------------------------------------------- Footage show (real clips)
+def make_footage(day, mode):
+    import audio_mixer
+    import footage_fetch
+    import footage_video
+    import footage_writer
+    import music_fetch
+    import show_video
+
+    WARNINGS.clear()
+    stamp = day.strftime("%Y%m%d")
+    work = WORK / f"{stamp}_footage"
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+
+    tracks = music_fetch.ensure_music()
+    index, ep = footage_writer.next_episode()
+    log(f"[footage] episode {index + 1}: {ep['theme_en']}: {', '.join(i['id'] for i in ep['items'])}")
+    items = footage_fetch.fetch_items(ep["items"], work)        # skips bad items (W410), E410 if < 6 left
+    script = footage_writer.write_footage(ep, items)
+    lines = script["lines"]
+
+    wav, spans, total = voice_maker.make_voice(lines, work, rate="+10%", gap=0.3)   # quick, short gaps
+    minutes = total / 60
+    if not 3.5 <= minutes <= 6:
+        common.warn("W412", f"video is {minutes:.1f} minutes")
+    script["chapters"] = footage_writer.chapters(lines, spans, total)
+
+    mix = audio_mixer.make_mix(wav, total, lines, spans, tracks, work / "mix.wav")
+    out = OUT / f"{stamp}_footage.mp4"
+    footage_video.make_footage_video(script, items, mix, spans, total, out, work)
+    preview = show_video.make_preview(out, OUT / f"{stamp}_footage_preview.mp4", total)
+    script["minutes"] = round(minutes, 2)
+    script["clips"] = sum(len(i["windows"]) for i in items)
+
+    title, _, _ = publisher.build_meta(script)
+    skipped = len(ep["items"]) - len(items)
+    if mode == "footagetest":
+        cap = (f"🧪 FOOTAGE TEST (not uploaded) – {minutes:.1f} min\n{title}\n"
+               f"🎬 {len(items)} items with clips, {skipped} skipped  🎵 music {len(tracks)}/3\n"
+               + "\n".join(WARNINGS[-4:]))
+        common.tg_video(preview, cap, [])
+        send_long_text(footage_writer.script_as_text(script))
+        return script
+
+    vid, title = publisher.upload(script, out)
+    publish_utc = slot_time_utc(day, "footage")
+    publisher.send_for_approval(script, preview, vid, title, publish_utc)
+    footage_writer.remember_index(script)
+    script["video_id"] = vid
+    script["publish_utc"] = publish_utc.isoformat()
+    write_json(SCRIPTS / f"{stamp}_footage.json", script)
+    return script
+
+
+def run_footage(mode):
+    day = datetime.now(IST) + timedelta(days=1)
+    log(f"\n===== Footage show ({mode}, {day.strftime('%d %b')}) =====")
+    try:
+        script = make_footage(day, mode)
+    except Exception as e:
+        traceback.print_exc()
+        tg_error(e, f"run.py {mode}")
+        sys.exit(1)
+    tg_text(f"🎬 IDEAL KIDS {mode}: ✅ made – {script['title_ta']}\n"
+            f"{len(script['items'])} items, {script['minutes']} min")
+
+
 # ---------------------------------------------------------------- start
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "show"
@@ -158,6 +232,10 @@ def main():
             traceback.print_exc()
             tg_error(e, "run.py voices")
             sys.exit(1)
+        return
+
+    if mode in ("footage", "footagetest"):
+        run_footage(mode)
         return
 
     if mode in ("show", "showtest"):

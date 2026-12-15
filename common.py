@@ -5,11 +5,19 @@ Used by every other file. Nothing here prints secrets.
 import json
 import os
 import re
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
+
+# Windows consoles use a small character set: make printing Tamil/emoji safe everywhere
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -59,7 +67,7 @@ VOICE_RATE = os.environ.get("VOICE_RATE", "+0%")
 VOICE_PITCH = os.environ.get("VOICE_PITCH", "+0Hz")
 
 # One long Gundu Show per episode (India time). Used by `run.py show`.
-SHOW_SLOT = {"show": (17, 0)}
+SHOW_SLOT = {"show": (17, 0), "footage": (17, 0)}
 
 YT_CATEGORY = "27"  # Education
 BRAND = {
@@ -85,6 +93,10 @@ ERROR_HELP = {
     "W403": "Show: background music not available (voice + sound effects only)",
     "E404": "Show: mixing the sound failed",
     "W405": "Show: video length is outside 8–16 minutes",
+    "W410": "Footage: no good Pixabay clip for an item (item skipped)",
+    "E410": "Footage: fewer than 6 items have a good clip",
+    "E411": "Footage: video render failed (FFmpeg)",
+    "W412": "Footage: video length is outside 3.5–6 minutes",
     "E406": "Show: could not make the small Telegram preview (50 MB limit)",
     "E407": "Show: a picture is missing for the video",
     "E401": "Video: FFmpeg failed",

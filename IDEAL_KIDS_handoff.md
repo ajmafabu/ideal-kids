@@ -3,7 +3,26 @@
 Owner: Mohamed Abuthahir (basic coding; builds by directing AI). Wants one clear step at a time, simple words, full code.
 Started: 12 Dec 2026. Sibling of the Wow World autobot (same method, separate accounts).
 
-## 0. CURRENT PLAN (14 Dec 2026) – LONG VIDEOS ONLY, NO SHORTS
+## 0. CURRENT PLAN (15 Dec 2026) – FOOTAGE SHOW (NO GUNDU)
+The Gundu Show (AI pictures + bear) bored the owner's son (3–8 age group). Kids said: nothing moves, no real tune, too slow, pictures
+boring, and they dislike the bear mascot. They love vehicle videos and Masha and the Bear. **New main product: the "footage show"** –
+a 4–5 minute, 1920x1080, fast-paced Tamil video made from REAL moving stock clips (Pixabay Videos API, same PIXABAY_API_KEY, free,
+no attribution needed) + Tamil voice (+10 % faster, gaps max 0.3 s) + music + code-made vehicle sounds. **No Gundu/mascot in it.**
+Why: real motion + sounds + quick cuts hold kids' attention; stock footage costs nothing and needs no AI pictures.
+Episode: intro (8 s) → 8 items (clip 1: BIG Tamil name pops in + sound word + one fact; clip 2: fun line + name again) → counting game
+("எத்தனை?", 1.7 s think, then count the clips 1..8) → chant (every name 2 s, forward/backward/forward, music) → quiz ("இது என்ன?" 2 s pause
+→ answer + ding; then "how does it sound?") → goodbye. Every voice line max 8 words; the picture never freezes; a scene over 5.5 s is cut.
+Theme 1: **vehicles** (12 items, 8 per episode, rotating with data/history.json key `footage_index`). Theme 2 ready: **animals**
+(footage_topics.py `ANIMALS`; switch with env FOOTAGE_THEME=animals). A new theme = only a new list in footage_topics.py.
+Run: `python run.py footagetest` (no upload, preview + Tamil script to Telegram) or `python run.py footage` (upload PRIVATE, Made for Kids,
+preview with Approve/Reject). Workflow input "mode" = footage / footagetest.
+Files: footage_topics.py · footage_fetch.py (Pixabay search/filter/download/cut) · footage_writer.py (Gemini short facts + fixed Tamil lines)
+· footage_video.py (FFmpeg pieces + concat + .ass subtitles with pop animation). Reused: voice_maker (new `rate`, `gap`, `min_dur`),
+audio_mixer (new sfx horn/horn_low/engine/bell/siren), music_fetch, show_video.make_preview, publisher (build_meta kind "footage":
+chapters + "Video clips: Pixabay (Pixabay Content License)"). New codes: W410, E410, E411, W412.
+Old code (Shorts, Gundu Show) is kept and still runs.
+
+## 0b. PREVIOUS PLAN (14 Dec 2026) – LONG GUNDU SHOW (replaced by the footage show above)
 Owner's kids found the Short-style videos boring (still pictures + voice). Decision: **long "Gundu Show" ~9–10 min (model 3)**, Tamil only first.
 Show = intro → learn 6 things (look / say it with me / 2 facts / extra / mini game) → sing-along chant → story (10 scenes) → quiz → bye,
 with pop-in pictures, background music (3 YouTube Audio Library tracks, "attribution not required"), code-made sound effects.
@@ -44,6 +63,7 @@ brand/gundu/*.png + brand/gundu.py · data/history.json, data/scripts/, data/lib
 ## 5. Error codes (sent to Telegram with a GitHub log link)
 E101 Gemini model/key · E102 Gemini limit · E103 script checks failed · E104 teacher review said no ·
 E201 voice · W403 no music · E404 audio mix failed · W405 video length outside 8–16 min · E406 Telegram preview (50 MB limit) failed · E407 picture missing · E301 all pictures failed (colour cards) · W302 Pixabay backup used · E401 FFmpeg · E402 Gundu files missing ·
+W410 footage: item skipped, no good Pixabay clip · E410 footage: fewer than 6 items have a clip · E411 footage render failed · W412 footage length outside 3.5–6 min ·
 E501 upload · E502 token expired → run get_token.py again · E503 YouTube quota · E601 Telegram · E602 approve · E900 missing secret · E999 unknown.
 
 ## 6. Secrets (names only)

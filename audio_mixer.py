@@ -17,7 +17,8 @@ import numpy as np
 from common import KidsError, log, warn
 
 SR = 44100
-SEG_TRACK = {"intro": 1, "learn": 1, "song": 1, "story": 2, "quiz": 1, "bye": 3}
+SEG_TRACK = {"intro": 1, "learn": 1, "song": 1, "story": 2, "quiz": 1, "bye": 3,
+             "vehicles": 1, "count": 1, "chant": 1}      # last 3 = footage show
 MUSIC_LEVEL = 0.075      # music loudness (RMS) when nobody is talking
 DUCK = 0.60              # how much the music goes down while Gundu talks
 SFX_LEVEL = 0.22
@@ -66,6 +67,73 @@ def sfx_clap():
 
 
 SFX = {"pop": sfx_pop, "ding": sfx_ding, "whoosh": sfx_whoosh, "clap": sfx_clap}
+
+
+# ---- vehicle sounds for the footage show (also made from maths) ----
+def _tone(freqs, n, amps=None):
+    t = np.arange(n) / SR
+    amps = amps or [1.0] * len(freqs)
+    w = sum(a * np.sin(2 * np.pi * f * t) for f, a in zip(freqs, amps))
+    return (w / sum(amps)).astype(np.float32)
+
+
+def _horn(base, pulses):
+    """Car horn: two notes together (a 'beep'), repeated `pulses` times."""
+    beep, gap = int(0.22 * SR), int(0.08 * SR)
+    one = _tone([base, base * 1.26, base * 2.0], beep, [1.0, 0.8, 0.3])
+    one *= np.minimum(1.0, np.arange(beep) / (0.01 * SR)) * np.minimum(1.0, (beep - np.arange(beep)) / (0.03 * SR))
+    out = np.zeros(pulses * (beep + gap), dtype=np.float32)
+    for k in range(pulses):
+        out[k * (beep + gap):k * (beep + gap) + beep] = one
+    return out * 0.9
+
+
+def sfx_horn():
+    return _horn(420, 2)             # beep-beep
+
+
+def sfx_horn_low():
+    return _horn(210, 2)             # deeper horn for train / ship / lorry
+
+
+def sfx_engine():
+    n = int(1.1 * SR)
+    t = np.arange(n) / SR
+    f = 55 + 70 * (t / 1.1) ** 1.5                        # engine revving up
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    w = np.sin(ph) + 0.6 * np.sin(2 * ph) + 0.4 * np.sin(3 * ph)
+    w = w * (0.75 + 0.25 * np.sin(2 * np.pi * 22 * t))     # rumble
+    rng = np.random.default_rng(3)
+    noise = np.convolve(rng.standard_normal(n), np.ones(30) / 30, mode="same") * 2.0
+    fade = np.minimum(1.0, t / 0.05) * np.minimum(1.0, (1.1 - t) / 0.25)
+    return ((w / 2.0 + noise * 0.3) * fade * 0.8).astype(np.float32)
+
+
+def sfx_bell():
+    """Bicycle bell: bright 'tring-tring'."""
+    n = int(0.9 * SR)
+    out = np.zeros(n, dtype=np.float32)
+    for start in (0.0, 0.17):
+        s = int(start * SR)
+        m = int(0.55 * SR)
+        t = np.arange(m) / SR
+        w = np.sin(2 * np.pi * 2350 * t) + 0.6 * np.sin(2 * np.pi * 3520 * t) + 0.3 * np.sin(2 * np.pi * 5100 * t)
+        out[s:s + m] += (w / 1.9 * _env(m, 0.002, 7.0)).astype(np.float32)
+    return out * 0.8
+
+
+def sfx_siren():
+    """Fire engine: 'wee-woo wee-woo'."""
+    n = int(1.6 * SR)
+    t = np.arange(n) / SR
+    f = 850 + 250 * np.sin(2 * np.pi * 1.25 * t)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    fade = np.minimum(1.0, t / 0.05) * np.minimum(1.0, (1.6 - t) / 0.2)
+    return ((np.sin(ph) + 0.3 * np.sin(2 * ph)) / 1.3 * fade * 0.8).astype(np.float32)
+
+
+SFX.update({"horn": sfx_horn, "horn_low": sfx_horn_low, "engine": sfx_engine,
+            "bell": sfx_bell, "siren": sfx_siren})
 
 
 def events_from_lines(lines, spans):

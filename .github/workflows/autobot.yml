@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "show / showtest / tomorrow / today / test / voices"
+        description: "footage / footagetest (new real-clip show) / show / showtest / tomorrow / today / test / voices"
         required: true
         default: "showtest"
       only:
-        description: "Shorts only: learn or story (empty = both). Leave empty for show."
+        description: "Shorts only: learn or story (empty = both). Leave empty for show / footage."
         required: false
         default: ""
 
